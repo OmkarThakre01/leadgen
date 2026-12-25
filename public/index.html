@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lead Agent Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#14171c;--muted:#667085;--line:#e4e7ec;--accent:#3b5bdb;--accent-soft:#e8edff;--good:#12805c;--good-soft:#e3f6ee;--warn:#b25e09;--warn-soft:#fdf1e2;--bad:#c4321f;--bad-soft:#fde8e5;--chip:#f1f3f6;--s1:#3b5bdb;--s2:#12a07a;--s3:#e8890c;--s4:#c2417a;--s5:#7a5af8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--panel:#161a21;--ink:#e8eaee;--muted:#98a2b3;--line:#262c36;--accent:#7c96ff;--accent-soft:#1d2540;--good:#3ccf9a;--good-soft:#11291f;--warn:#f0a64a;--warn-soft:#2d2112;--bad:#ff7a66;--bad-soft:#341a16;--chip:#1e232c;--s1:#7c96ff;--s2:#3ccf9a;--s3:#f0a64a;--s4:#f075a8;--s5:#a68bff}}
+:root[data-theme="dark"]{--bg:#0e1116;--panel:#161a21;--ink:#e8eaee;--muted:#98a2b3;--line:#262c36;--accent:#7c96ff;--accent-soft:#1d2540;--good:#3ccf9a;--good-soft:#11291f;--warn:#f0a64a;--warn-soft:#2d2112;--bad:#ff7a66;--bad-soft:#341a16;--chip:#1e232c;--s1:#7c96ff;--s2:#3ccf9a;--s3:#f0a64a;--s4:#f075a8;--s5:#a68bff}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:700}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--chip);font-size:12px;color:var(--muted);white-space:nowrap}
+.pill.good{background:var(--good-soft);color:var(--good)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}.pill.acc{background:var(--accent-soft);color:var(--accent)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.live .dot{animation:p 1.6s infinite}@keyframes p{50%{opacity:.25}}
+nav{display:flex;gap:2px;padding:0 20px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{border:0;background:none;color:var(--muted);padding:11px 14px;font:inherit;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+nav button.on{color:var(--ink);border-color:var(--accent)}
+nav .badge{background:var(--bad);color:#fff;border-radius:99px;padding:0 6px;font-size:11px;margin-left:4px}
+main{padding:20px;max-width:1400px;margin:0 auto}
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}.g3{grid-template-columns:2fr 1fr}
+@media(max-width:900px){.g3,.g2{grid-template-columns:1fr}main{padding:16px}header,nav{padding-left:16px;padding-right:16px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.card h3{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+.kpi .v{font-size:28px;font-weight:700;letter-spacing:-.02em}.kpi .l{color:var(--muted);font-size:12px}
+.feed{max-height:520px;overflow:auto;font-size:13px}
+.feed .row{display:grid;grid-template-columns:64px 86px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.feed .t{color:var(--muted);font-variant-numeric:tabular-nums}.feed .a{font-weight:600}
+.feed .row.new{animation:fl 1.2s}@keyframes fl{from{background:var(--accent-soft)}}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--muted);font-weight:500;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}tr.click{cursor:pointer}tr.click:hover td{background:var(--chip)}
+.scroll{overflow-x:auto}
+.score{display:inline-block;min-width:34px;text-align:center;padding:1px 6px;border-radius:6px;font-weight:600;font-variant-numeric:tabular-nums}
+.st{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--chip);white-space:nowrap}
+.st.qualified,.st.contacted{background:var(--accent-soft);color:var(--accent)}.st.replied,.st.meeting,.st.won,.st.proposal{background:var(--good-soft);color:var(--good)}.st.disqualified,.st.lost,.st.opted_out{background:var(--bad-soft);color:var(--bad)}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--accent)}.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.danger{color:var(--bad)}.btn.danger.on{background:var(--bad);color:#fff;border-color:var(--bad)}
+.notif{padding:10px 0;border-bottom:1px solid var(--line)}.notif b{display:block}.notif p{margin:2px 0 0;color:var(--muted);white-space:pre-wrap;font-size:13px}
+.notif.unread b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:middle}
+.draft{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.draft textarea,.draft input{width:100%;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+.draft textarea{min-height:120px;resize:vertical}
+.why{font-size:12px;color:var(--warn);margin:6px 0}
+.kanban{display:grid;grid-template-columns:repeat(7,minmax(180px,1fr));gap:12px;overflow-x:auto}
+.col{background:var(--chip);border-radius:10px;padding:10px;min-height:200px}.col h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;color:var(--muted)}
+.kc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;cursor:pointer;font-size:13px}.kc small{color:var(--muted);display:block}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(720px,100vw);background:var(--panel);border-left:1px solid var(--line);z-index:10;overflow:auto;padding:20px;transform:translateX(100%);transition:.2s;box-shadow:-20px 0 40px rgba(0,0,0,.15)}
+.drawer.open{transform:none}
+.bar{height:8px;border-radius:4px;background:var(--chip);overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent)}
+.bd{display:grid;grid-template-columns:150px 1fr 40px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--accent);background:var(--chip);border-radius:0 6px 6px 0;font-size:13px}
+.muted{color:var(--muted)}.row-flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--muted)}label.f input,label.f select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.chart{position:relative;height:240px}
+.empty{color:var(--muted);text-align:center;padding:30px}
+pre.mono{white-space:pre-wrap;font-size:12px;background:var(--chip);padding:8px;border-radius:8px;margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ Autonomous Lead Agent</h1>
+  <div class="status" id="status"></div>
+  <button class="btn danger" id="kill" title="Stop every outbound action immediately">Kill switch</button>
+</header>
+<nav id="tabs"></nav>
+<main id="view"></main>
+<aside class="drawer" id="drawer"></aside>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const api = async (u, o) => { const r = await fetch(u, o && { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(o) }); return r.json(); };
+const time = (iso) => iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
+const when = (iso) => iso ? new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const scoreColor = (s) => s == null ? "" : s >= 70 ? `background:var(--good-soft);color:var(--good)` : s >= 55 ? `background:var(--accent-soft);color:var(--accent)` : `background:var(--chip);color:var(--muted)`;
+
+const TABS = [["overview", "Overview"], ["leads", "Leads"], ["review", "Needs you"], ["pipeline", "Pipeline"], ["outbox", "Outbox"], ["analytics", "Analytics"], ["system", "System"], ["settings", "Guardrails"]];
+let tab = "overview", ov = null, charts = [];
+
+function renderTabs() {
+  $("#tabs").innerHTML = TABS.map(([k, l]) => `<button class="${k === tab ? "on" : ""}" data-t="${k}">${l}${k === "review" && ov?.needsReview ? `<span class="badge">${ov.needsReview}</span>` : ""}${k === "overview" && ov?.unread ? `<span class="badge">${ov.unread}</span>` : ""}</button>`).join("");
+}
+$("#tabs").onclick = (e) => { const t = e.target.closest("button")?.dataset.t; if (t) { tab = t; location.hash = t; render(); } };
+
+function renderStatus() {
+  if (!ov) return;
+  const p = ov.policy;
+  const auto = p.killSwitch ? ["bad", "STOPPED"] : p.autonomy === "full" ? ["good", "Fully autonomous"] : p.autonomy === "assisted" ? ["warn", "Assisted"] : ["bad", "Paused"];
+  $("#status").innerHTML = [
+    `<span class="pill ${auto[0]} live"><span class="dot"></span>${auto[1]}</span>`,
+    `<span class="pill ${ov.mode === "live" ? "acc" : "warn"}">${ov.mode === "live" ? "LIVE" : "DEMO mode"}</span>`,
+    `<span class="pill ${ov.aiEnabled ? "good" : "warn"}">AI: ${ov.aiEnabled ? esc(ov.model) : "offline heuristics"}</span>`,
+    `<span class="pill ${ov.emailLive ? "good" : ""}">Email: ${ov.emailLive ? "live" : "dry-run"}</span>`,
+    `<span class="pill">AI spend $${ov.spendToday.toFixed(2)} / $${ov.budget}</span>`,
+  ].join("");
+  const k = $("#kill"); k.classList.toggle("on", p.killSwitch); k.textContent = p.killSwitch ? "Resume agent" : "Kill switch";
+}
+$("#kill").onclick = async () => { if (!ov) return; const on = !ov.policy.killSwitch; if (on && !confirm("Stop all outbound actions now?")) return; await api("/api/policy", { killSwitch: on }); refresh(); };
+
+async function refresh() { try { ov = await fetch("/api/overview").then((r) => r.json()); } catch { return; } renderStatus(); renderTabs(); if (tab === "overview") { destroyCharts(); renderOverview(); } }
+
+function destroyCharts() { charts.forEach((c) => c.destroy()); charts = []; }
+function render() { destroyCharts(); renderTabs(); ({ overview: renderOverview, leads: renderLeads, review: renderReview, pipeline: renderPipeline, outbox: renderOutbox, analytics: renderAnalytics, system: renderSystem, settings: renderSettings })[tab](); }
+
+// ---------- Overview ----------
+function feedRow(e, fresh) { return `<div class="row ${fresh ? "new" : ""}" ${e.leadId ? `data-lead="${e.leadId}" style="cursor:pointer"` : ""}><span class="t">${time(e.at)}</span><span class="a">${esc(e.agent)}</span><span>${esc(e.message)}</span></div>`; }
+function renderOverview() {
+  if (!ov) return;
+  const t = ov.today, f = ov.funnel;
+  const k = (v, l) => `<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $("#view").innerHTML = `
+  <div class="grid g4">${k(t.newLeads, "New leads today")}${k(t.qualified, "Qualified today")}${k(t.sent, "Messages sent today")}${k(t.replies, "Replies today")}${k(t.meetings, "Meetings today")}${k(ov.needsReview, "Escalations waiting on you")}${k(ov.linkedinQueue, "LinkedIn posts ready to copy")}</div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3><span class="pill good live"><span class="dot"></span>live</span> Agent activity</h3><div class="feed" id="feed">${ov.events.map((e) => feedRow(e)).join("") || '<div class="empty">Waiting for the first cycle…</div>'}</div></div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><h3>Funnel (all time)</h3><div class="chart" style="height:200px"><canvas id="funnel"></canvas></div></div>
+      <div class="card"><h3>Notifications <button class="btn" style="margin-left:auto" id="readall">Mark read</button></h3><div class="feed" style="max-height:300px">${ov.notifications.map((n) => `<div class="notif ${n.read ? "" : "unread"}" ${n.leadId ? `data-lead="${n.leadId}" style="cursor:pointer"` : ""}><b>${esc(n.title)}</b><p>${esc(n.body)}</p><small class="muted">${when(n.at)} · ${n.deliveredTo.join(", ")}</small></div>`).join("") || '<div class="empty">Nothing yet</div>'}</div></div>
+      <div class="card"><h3>Sources</h3>${ov.sources.map((s) => `<div class="row-flex" style="justify-content:space-between;padding:4px 0"><span>${esc(s.name)}</span><span class="pill ${!s.enabled ? "" : s.lastRun?.status === "error" ? "bad" : "good"}">${!s.enabled ? "not configured" : s.lastRun ? `${s.lastRun.status} · ${time(s.lastRun.startedAt)}` : "waiting"}</span></div>`).join("")}<button class="btn" id="runnow" style="margin-top:8px">Collect now</button></div>
+    </div>
+  </div>`;
+  $("#readall").onclick = async () => { await api("/api/notifications/read-all", {}); refresh(); };
+  $("#runnow").onclick = async () => { await api("/api/run-now", {}); };
+  charts.push(new Chart($("#funnel"), { type: "bar", data: { labels: ["Discovered", "Qualified", "Contacted", "Replied", "Meetings", "Won"], datasets: [{ data: [f.discovered, f.qualified, f.contacted, f.replied, f.meetings, f.won], backgroundColor: css("--s1"), borderRadius: 4 }] }, options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: css("--line") }, ticks: { color: css("--muted"), precision: 0 } }, y: { grid: { display: false }, ticks: { color: css("--ink") } } } } }));
+}
+
+// ---------- Leads ----------
+let leadFilter = "";
+async function renderLeads() {
+  const leads = await fetch("/api/leads").then((r) => r.json());
+  const draw = () => {
+    const q = leadFilter.toLowerCase();
+    const rows = leads.filter((l) => !q || [l.name, l.company, l.title, l.stage, l.source].join(" ").toLowerCase().includes(q));
+    $("#lt").innerHTML = rows.map((l) => `<tr class="click" data-lead="${l.id}"><td><span class="score" style="${scoreColor(l.score)}">${l.score ?? "–"}</span></td><td><b>${esc(l.name)}</b><br><span class="muted">${esc(l.title ?? "")}</span></td><td>${esc(l.company)}</td><td><span class="st ${l.stage}">${l.stage.replace("_", " ")}</span></td><td>${esc(l.source)}</td><td class="muted">${esc(l.nextAction ?? "")}${l.nextActionAt ? `<br>${when(l.nextActionAt)}` : ""}</td><td class="muted">${when(l.createdAt)}</td></tr>`).join("") || `<tr><td colspan=7 class="empty">No leads yet</td></tr>`;
+  };
+  $("#view").innerHTML = `<div class="card"><div class="row-flex" style="margin-bottom:12px"><input id="q" placeholder="Search name, company, stage, source…" value="${esc(leadFilter)}" style="flex:1;min-width:200px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit"><span class="muted">${leads.length} leads</span></div><div class="scroll"><table><thead><tr><th>Score</th><th>Person</th><th>Company</th><th>Stage</th><th>Source</th><th>Next action</th><th>Found</th></tr></thead><tbody id="lt"></tbody></table></div></div>`;
+  $("#q").oninput = (e) => { leadFilter = e.target.value; draw(); };
+  draw();
+}
+
+// ---------- Lead drawer ----------
+async function openLead(id) {
+  const d = await fetch(`/api/leads/${id}`).then((r) => r.json());
+  const l = d.lead, b = l.breakdown;
+  const dr = $("#drawer");
+  dr.innerHTML = `
+  <div class="row-flex" style="justify-content:space-between"><h2 style="margin:0">${esc(l.name)}</h2><button class="btn" id="close">Close</button></div>
+  <p class="muted" style="margin:4px 0">${esc(l.title ?? "")} · ${esc(d.company?.name)} ${d.company?.domain ? `· ${esc(d.company.domain)}` : ""} ${l.email ? `· ${esc(l.email)}` : ""}</p>
+  <div class="row-flex"><span class="score" style="${scoreColor(l.score)};font-size:18px">${l.score ?? "–"}</span><span class="st ${l.stage}">${l.stage}</span><a class="pill" href="${esc(l.sourceUrl)}" target="_blank" rel="noopener">source ↗</a>
+    <a class="btn" href="/api/leads/${id}/export" download>Export data</a><button class="btn danger" id="erase">Erase</button>
+    <select id="stage" class="btn">${["", "proposal", "won", "lost", "opted_out"].map((s) => `<option value="${s}">${s ? "Mark " + s.replace("_", " ") : "Set stage…"}</option>`).join("")}</select></div>
+  ${l.summary ? `<p>${esc(l.summary)}</p>` : ""}${l.uncertainty ? `<p class="muted"><b>Uncertainty:</b> ${esc(l.uncertainty)}</p>` : ""}
+  ${b ? `<div class="card" style="margin:12px 0"><h3>Why this score</h3>${Object.entries(d.weights).map(([k, w]) => `<div class="bd"><span>${k.replace(/[A-Z]/g, (c) => " " + c.toLowerCase())} <span class="muted">(${w}%)</span></span><div class="bar"><i style="width:${Math.round(b[k] * 100)}%"></i></div><span>${Math.round(b[k] * w)}</span></div>`).join("")}<p class="muted" style="font-size:12px;margin-bottom:0">${esc((l.reasons ?? []).join(" · "))}</p></div>` : ""}
+  <h3>Evidence</h3>${d.signals.map((s) => `<blockquote>“${esc(s.evidence)}”<br><small class="muted">${esc(s.type)} · confidence ${Math.round(s.confidence * 100)}% · <a href="${esc(s.sourceUrl)}" target="_blank" rel="noopener">source</a></small></blockquote>`).join("") || '<p class="muted">No verified signals.</p>'}
+  ${d.posts.map((p) => `<pre class="mono">${esc(p.text)}</pre>`).join("")}
+  <h3>Messages</h3>${d.drafts.map(draftCard).join("") || '<p class="muted">None yet.</p>'}
+  ${d.deal ? `<h3>Deal</h3><div class="row-flex">Stage <span class="st ${d.deal.stage}">${d.deal.stage}</span> Value <input id="dv" type="number" value="${d.deal.value}" style="width:120px" class="btn"><button class="btn" id="dsave">Save</button></div>` : ""}
+  <h3>Timeline</h3><div class="feed" style="max-height:none">${[...d.events].map((e) => feedRow(e)).join("")}</div>`;
+  dr.classList.add("open");
+  $("#close").onclick = () => { location.hash = tab; };
+  $("#stage").onchange = async (e) => { if (!e.target.value) return; const value = e.target.value === "won" || e.target.value === "proposal" ? prompt("Deal value?", d.deal?.value ?? 0) : 0; await api(`/api/leads/${id}/stage`, { stage: e.target.value, value }); openLead(id); };
+  $("#erase").onclick = async () => { if (!confirm(`Permanently erase ${l.name}'s data? They stay on the suppression list so they are never contacted again.`)) return; await api(`/api/leads/${id}/erase`, {}); location.hash = tab; refresh(); };
+  if (d.deal) $("#dsave").onclick = async () => { await api(`/api/deals/${id}`, { value: $("#dv").value }); openLead(id); };
+  bindDrafts(dr, () => openLead(id));
+}
+
+function draftCard(x) {
+  const editable = x.status === "needs_review";
+  return `<div class="draft" data-draft="${x.id}">
+    <div class="row-flex" style="justify-content:space-between"><b>${x.type.replace("_", " ")}${x.leadName ? ` → <a href="#" data-lead="${x.leadId}">${esc(x.leadName)}</a>` : ""}</b><span class="st ${x.status === "sent" ? "won" : x.status === "needs_review" ? "contacted" : x.status === "skipped" || x.status === "rejected" ? "lost" : ""}">${x.status.replace("_", " ")}${x.approvedBy ? " by " + x.approvedBy : ""}</span></div>
+    ${x.policyReasons?.length ? `<div class="why">${esc(x.policyReasons.join(" · "))}</div>` : ""}
+    ${x.critic ? `<div class="muted" style="font-size:12px">Critic: ${x.critic.approve ? "✓ approved" : "✗ rejected"} · ${x.critic.risk} risk${x.critic.issues?.length ? " · " + esc(x.critic.issues.join("; ")) : ""}</div>` : ""}
+    ${editable ? `${x.subject !== undefined ? `<input class="subj" value="${esc(x.subject)}" style="margin:6px 0">` : ""}<textarea class="body">${esc(x.content)}</textarea>
+      <div class="row-flex" style="margin-top:8px">${x.type === "linkedin_comment" || x.type === "connection_note" ? `<button class="btn pri" data-act="copy">Copy</button><button class="btn" data-act="posted">I posted it</button>` : `<button class="btn pri" data-act="approve">Approve & send</button>`}<button class="btn danger" data-act="reject">Discard</button></div>`
+      : `${x.subject ? `<div><b>${esc(x.subject)}</b></div>` : ""}<pre class="mono">${esc(x.content)}</pre>`}
+    <small class="muted">${when(x.createdAt)}</small></div>`;
+}
+function bindDrafts(root, after) {
+  root.querySelectorAll("[data-act]").forEach((b) => b.onclick = async () => {
+    const card = b.closest("[data-draft]"), id = card.dataset.draft, act = b.dataset.act;
+    const content = card.querySelector(".body")?.value, subject = card.querySelector(".subj")?.value;
+    if (act === "copy") { await navigator.clipboard.writeText(content); b.textContent = "Copied"; return; }
+    await api(`/api/drafts/${id}/${act}`, { content, subject });
+    after();
+  });
+}
+
+// ---------- Needs you ----------
+async function renderReview() {
+  const ds = await fetch("/api/drafts?status=needs_review").then((r) => r.json());
+  const email = ds.filter((d) => !["linkedin_comment", "connection_note"].includes(d.type)), li = ds.filter((d) => ["linkedin_comment", "connection_note"].includes(d.type));
+  $("#view").innerHTML = `<div class="grid g2">
+    <div class="card"><h3>Escalated by guardrails (${email.length})</h3><p class="muted" style="margin-top:0">The agent handles everything else on its own. These failed a guardrail — approve, edit, or discard. Set escalations to “skip” in Guardrails to never be asked.</p>${email.map(draftCard).join("") || '<div class="empty">Nothing needs you 🎉</div>'}</div>
+    <div class="card"><h3>LinkedIn ready-to-post (${li.length})</h3><p class="muted" style="margin-top:0">LinkedIn only allows comments through its approved API. Until that access is enabled these are prepared for you — copy, post, mark done.</p>${li.map(draftCard).join("") || '<div class="empty">Nothing queued</div>'}</div></div>`;
+  bindDrafts($("#view"), () => { renderReview(); refresh(); });
+}
+
+// ---------- Pipeline ----------
+async function renderPipeline() {
+  const leads = await fetch("/api/leads").then((r) => r.json());
+  const cols = ["qualified", "contacted", "replied", "meeting", "proposal", "won", "lost"];
+  $("#view").innerHTML = `<div class="kanban">${cols.map((c) => { const ls = leads.filter((l) => l.stage === c); return `<div class="col"><h4>${c} · ${ls.length}</h4>${ls.map((l) => `<div class="kc" data-lead="${l.id}"><b>${esc(l.name)}</b><small>${esc(l.company)} · score ${l.score ?? "–"}</small><small>${esc(l.nextAction ?? "")}</small></div>`).join("")}</div>`; }).join("")}</div>`;
+}
+
+// ---------- Outbox ----------
+async function renderOutbox() {
+  const ds = (await fetch("/api/drafts").then((r) => r.json())).filter((d) => d.status !== "needs_review");
+  $("#view").innerHTML = `<div class="card"><h3>Everything the agent wrote (${ds.length})</h3><div class="scroll"><table><thead><tr><th>When</th><th>To</th><th>Type</th><th>Status</th><th>Message</th></tr></thead><tbody>${ds.map((d) => `<tr class="click" data-lead="${d.leadId}"><td class="muted">${when(d.updatedAt)}</td><td><b>${esc(d.leadName)}</b><br><span class="muted">${esc(d.email ?? "")}</span></td><td>${d.type.replace("_", " ")}</td><td><span class="st ${d.status === "sent" ? "won" : d.status === "skipped" || d.status === "rejected" ? "lost" : ""}">${d.status.replace("_", " ")}</span>${d.approvedBy ? `<br><small class="muted">by ${d.approvedBy}</small>` : ""}</td><td>${d.subject ? `<b>${esc(d.subject)}</b><br>` : ""}<span class="muted">${esc(d.content.slice(0, 160))}${d.content.length > 160 ? "…" : ""}</span>${d.policyReasons?.length ? `<br><small class="why">${esc(d.policyReasons.join(" · "))}</small>` : ""}</td></tr>`).join("") || '<tr><td colspan=5 class="empty">Nothing sent yet</td></tr>'}</tbody></table></div></div>`;
+}
+
+// ---------- Analytics ----------
+async function renderAnalytics() {
+  const a = await fetch("/api/analytics").then((r) => r.json());
+  const rate = (r) => r == null ? "–" : Math.round(r * 100) + "%";
+  const k = (v, l, hint = "") => `<div class="card kpi" title="${esc(hint)}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  const K = a.kpis, L = a.learning;
+  const dims = Object.keys(L.defaults);
+  const label = (d) => d.replace(/[A-Z]/g, (c) => " " + c.toLowerCase());
+  $("#view").innerHTML = `<div class="grid g4">${k(K.qualifiedLeads, "Qualified leads", "Leads meeting your ICP criteria")}${k(rate(K.positiveReplyRate), "Positive reply rate", "Positive replies ÷ leads emailed")}${k(rate(K.meetingConversion), "Meeting conversion", "Meetings booked ÷ qualified leads")}${k(rate(K.proposalConversion), "Proposal conversion", "Won deals ÷ proposals sent")}${k(K.costPerQualifiedLead == null ? "–" : "$" + K.costPerQualifiedLead.toFixed(3), "AI cost / qualified lead")}${k(rate(K.jobSuccessRate), "Job success rate", "Successful collection runs ÷ total runs")}${k("$" + a.pipelineValue.toLocaleString(), "Open pipeline value")}</div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Weekly trend: qualified leads vs positive replies</h3><div class="chart"><canvas id="w1"></canvas></div></div>
+    <div class="card"><h3>Weekly outreach, meetings & errors</h3><div class="chart"><canvas id="w2"></canvas></div></div>
+    <div class="card"><h3>Learning: what the agent has learned about scoring</h3>
+      <p class="muted" style="margin-top:0">The agent re-fits its weights to real outcomes (positive replies, meetings, wins vs. silence and rejections). It keeps a change only if it ranks past leads better, and moves at most 5 points per dimension at a time.</p>
+      ${dims.map((d) => `<div class="bd"><span>${label(d)} <span class="muted">(was ${L.defaults[d]})</span></span><div class="bar"><i style="width:${L.weights[d] * 2}%;background:${L.weights[d] > L.defaults[d] ? "var(--good)" : L.weights[d] < L.defaults[d] ? "var(--warn)" : "var(--accent)"}"></i></div><span><b>${L.weights[d]}</b></span></div>`).join("")}
+      <div class="row-flex" style="margin-top:10px"><button class="btn pri" id="retrain">Retrain now</button><button class="btn" id="resetw">Reset to defaults</button><span class="muted">${L.styleExamples} writing example(s) learned from your edits</span></div>
+      <div style="margin-top:10px">${L.history.map((h) => `<div class="notif"><b>${h.adopted ? "✓ Updated" : "· Kept current weights"}</b><p>${esc(h.reason)}</p><small class="muted">${when(h.at)} · ${h.samples} outcomes · ${h.positives} engaged</small></div>`).join("") || '<div class="empty">No training runs yet — the agent trains once leads have outcomes.</div>'}</div>
+    </div>
+    <div class="card"><h3>Daily activity (14 days)</h3><div class="chart"><canvas id="c1"></canvas></div></div>
+    <div class="card"><h3>Lead score distribution</h3><div class="chart"><canvas id="c2"></canvas></div></div>
+    <div class="card"><h3>By source</h3><div class="chart"><canvas id="c3"></canvas></div></div>
+    <div class="card"><h3>AI cost per day (USD)</h3><div class="chart"><canvas id="c4"></canvas></div></div>
+  </div>`;
+  const axis = { grid: { color: css("--line") }, ticks: { color: css("--muted"), precision: 0 } };
+  const opts = { maintainAspectRatio: false, plugins: { legend: { labels: { color: css("--ink"), boxWidth: 10 } } }, scales: { x: { ...axis, grid: { display: false } }, y: axis } };
+  const labels = a.days.map((d) => d.slice(5));
+  const line = (label, data, c) => ({ label, data, borderColor: css(c), backgroundColor: css(c), tension: .3, pointRadius: 2 });
+  const wl = a.weeks.map((w) => "wk " + w.slice(5));
+  const bar = (label, data, c) => ({ label, data, backgroundColor: css(c), borderRadius: 4 });
+  charts.push(new Chart($("#w1"), { type: "bar", data: { labels: wl, datasets: [bar("Qualified", a.weekly.qualified, "--s1"), bar("Positive replies", a.weekly.positive, "--s2")] }, options: opts }));
+  charts.push(new Chart($("#w2"), { type: "line", data: { labels: wl, datasets: [line("Emails sent", a.weekly.sent, "--s3"), line("Meetings", a.weekly.meetings, "--s5"), line("Worker errors", a.weekly.errors, "--s4")] }, options: opts }));
+  $("#retrain").onclick = async (e) => { e.target.textContent = "Training…"; await api("/api/learning/retrain", {}); setTimeout(renderAnalytics, 2500); };
+  $("#resetw").onclick = async () => { if (confirm("Reset scoring weights to the defaults?")) { await api("/api/learning/reset", {}); renderAnalytics(); } };
+  charts.push(new Chart($("#c1"), { type: "line", data: { labels, datasets: [line("New leads", a.newLeads, "--s1"), line("Qualified", a.qualified, "--s2"), line("Sent", a.sent, "--s3"), line("Replies", a.replies, "--s4"), line("Meetings", a.meetings, "--s5")] }, options: opts }));
+  charts.push(new Chart($("#c2"), { type: "bar", data: { labels: a.scoreBuckets.map((b) => b.range), datasets: [{ label: "Leads", data: a.scoreBuckets.map((b) => b.count), backgroundColor: css("--s1"), borderRadius: 4 }] }, options: { ...opts, plugins: { legend: { display: false } } } }));
+  charts.push(new Chart($("#c3"), { type: "bar", data: { labels: a.bySource.map((s) => s.source), datasets: [{ label: "Total", data: a.bySource.map((s) => s.total), backgroundColor: css("--s1"), borderRadius: 4 }, { label: "Qualified", data: a.bySource.map((s) => s.qualified), backgroundColor: css("--s2"), borderRadius: 4 }, { label: "Replied", data: a.bySource.map((s) => s.replied), backgroundColor: css("--s3"), borderRadius: 4 }] }, options: opts }));
+  charts.push(new Chart($("#c4"), { type: "bar", data: { labels, datasets: [{ label: "USD", data: a.cost, backgroundColor: css("--s5"), borderRadius: 4 }] }, options: { ...opts, plugins: { legend: { display: false } }, scales: { ...opts.scales, y: { ...axis, ticks: { color: css("--muted") } } } } }));
+}
+
+// ---------- System ----------
+async function renderSystem() {
+  const s = await fetch("/api/system").then((r) => r.json());
+  $("#view").innerHTML = `<div class="grid g4">${Object.entries(s.counts).map(([k, v]) => `<div class="card kpi"><div class="v">${v}</div><div class="l">Jobs ${k}</div></div>`).join("")}</div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Dead-letter queue</h3>${s.dead.map((j) => `<div class="notif"><b>${esc(j.type)}</b><p>${esc(j.lastError)}</p><div class="row-flex"><small class="muted">${when(j.updatedAt)} · ${j.attempts} attempts</small><button class="btn" data-retry="${j.id}">Retry</button></div></div>`).join("") || '<div class="empty">Empty — nothing failed permanently</div>'}</div>
+    <div class="card"><h3>Scheduled next</h3><div class="scroll"><table><tbody>${s.upcoming.map((j) => `<tr><td>${esc(j.type)}</td><td class="muted">${when(j.runAt)}</td><td class="muted">${j.attempts ? `retry ${j.attempts}: ${esc(j.lastError ?? "")}` : ""}</td></tr>`).join("") || '<tr><td class="empty">Nothing queued</td></tr>'}</tbody></table></div></div>
+    <div class="card"><h3>Collection runs</h3><div class="scroll"><table><thead><tr><th>Source</th><th>Started</th><th>Status</th><th>Fetched</th><th>New</th><th>Dupes</th><th>ms</th></tr></thead><tbody>${s.runs.map((r) => `<tr><td>${esc(r.source)}</td><td class="muted">${when(r.startedAt)}</td><td><span class="st ${r.status === "ok" ? "won" : r.status === "error" ? "lost" : ""}">${r.status}</span>${r.error ? `<br><small class="why">${esc(r.error)}</small>` : ""}</td><td>${r.fetched}</td><td>${r.created}</td><td>${r.duplicates}</td><td class="muted">${r.durationMs ?? ""}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="card"><h3>Suppression list (${s.suppressions.length})</h3>${s.suppressions.map((x) => `<div class="row-flex" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><span>${esc(x.key)}</span><small class="muted">${esc(x.reason)} · ${when(x.at)}</small></div>`).join("") || '<div class="empty">No opt-outs</div>'}
+      <h3 style="margin-top:20px">Import CSV</h3><p class="muted" style="margin-top:0">Columns: name, title, company, email, linkedin_url, domain, industry, employees, post_text, post_url, post_date</p><input type="file" id="csv" accept=".csv"></div>
+  </div>`;
+  $("#view").querySelectorAll("[data-retry]").forEach((b) => b.onclick = async () => { await api(`/api/jobs/${b.dataset.retry}/retry`, {}); renderSystem(); });
+  $("#csv").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; await fetch("/api/import", { method: "POST", headers: { "content-type": "text/csv" }, body: await f.text() }); alert("Imported — the agent is processing it."); };
+}
+
+// ---------- Settings ----------
+async function renderSettings() {
+  const p = await fetch("/api/policy").then((r) => r.json());
+  const f = (k, label, type = "number", extra = "") => `<label class="f">${label}<input name="${k}" type="${type}" value="${esc(p[k])}" ${extra}></label>`;
+  $("#view").innerHTML = `<form class="card" id="pf" style="max-width:760px"><h3>Autonomy & guardrails</h3>
+    <div class="grid g2" style="gap:12px">
+      <label class="f">Autonomy<select name="autonomy">${[["full", "Full — agent acts alone within guardrails"], ["assisted", "Assisted — agent drafts, you approve"], ["paused", "Paused — no outbound"]].map(([v, l]) => `<option value="${v}" ${p.autonomy === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="f">When a guardrail blocks a message<select name="onEscalation"><option value="notify" ${p.onEscalation === "notify" ? "selected" : ""}>Ask me (notify)</option><option value="skip" ${p.onEscalation === "skip" ? "selected" : ""}>Skip it — never ask me</option></select></label>
+      ${f("qualifyMinScore", "Qualify at score ≥")}${f("autoSendMinScore", "Auto-send at score ≥")}
+      ${f("dailySendCap", "Max sends per day")}${f("perDomainDailyCap", "Max sends per company domain per day")}
+      ${f("sendWindowStartHour", "Send window start (hour)")}${f("sendWindowEndHour", "Send window end (hour)")}
+      ${f("maxFollowUps", "Max follow-ups")}
+      <label class="f">Self-learning scoring<select name="autoLearn"><option value="true" ${p.autoLearn ? "selected" : ""}>On — retrain from outcomes</option><option value="false" ${!p.autoLearn ? "selected" : ""}>Off — keep weights fixed</option></select></label>
+      ${f("learnMinSamples", "Outcomes needed before retraining")}
+      <label class="f">Auto-reply to positive replies with meeting link<select name="autoReplyToPositive"><option value="true" ${p.autoReplyToPositive ? "selected" : ""}>Yes</option><option value="false" ${!p.autoReplyToPositive ? "selected" : ""}>No — just notify me</option></select></label>
+    </div>
+    <p class="muted">Always enforced regardless of settings: opt-out suppression, evidence verification, unsubscribe link in every email, idempotent sends, AI budget cap, kill switch.</p>
+    <button class="btn pri">Save guardrails</button> <span id="saved" class="muted"></span></form>`;
+  $("#pf").onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = Object.fromEntries(new FormData(e.target));
+    for (const k in fd) if (k !== "autonomy" && k !== "onEscalation") fd[k] = fd[k] === "true" ? true : fd[k] === "false" ? false : Number(fd[k]);
+    await api("/api/policy", fd); $("#saved").textContent = "Saved ✓"; refresh();
+  };
+}
+
+// ---------- Global click: open lead ----------
+document.addEventListener("click", (e) => { const el = e.target.closest("[data-lead]"); if (el && !e.target.closest("[data-act]")) { e.preventDefault(); location.hash = "lead/" + el.dataset.lead; openLead(el.dataset.lead); } });
+
+// ---------- Live updates ----------
+const es = new EventSource("/api/stream");
+es.addEventListener("event", (m) => {
+  const e = JSON.parse(m.data), feed = $("#feed");
+  if (feed && tab === "overview") { feed.querySelector(".empty")?.remove(); feed.insertAdjacentHTML("afterbegin", feedRow(e, true)); }
+});
+es.addEventListener("notification", (m) => {
+  const n = JSON.parse(m.data);
+  if (n.level !== "info" && Notification?.permission === "granted") new Notification(n.title, { body: n.body });
+  refresh();
+});
+if (window.Notification && Notification.permission === "default") document.addEventListener("click", () => Notification.requestPermission(), { once: true });
+setInterval(() => refresh(), 10_000);
+
+function route() {
+  const h = location.hash.slice(1);
+  if (h.startsWith("lead/")) return openLead(h.slice(5));
+  $("#drawer").classList.remove("open");
+  if (TABS.some(([k]) => k === h) && h !== tab) { tab = h; render(); }
+}
+window.addEventListener("hashchange", route);
+const h0 = location.hash.slice(1);
+if (TABS.some(([k]) => k === h0)) tab = h0;
+refresh().then(() => { render(); route(); });
+</script>
+</body>
+</html>
