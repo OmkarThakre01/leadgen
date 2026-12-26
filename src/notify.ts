@@ -10,7 +10,7 @@ import type { Notification } from "./types.js";
  */
 export async function notify(level: Notification["level"], title: string, body: string, leadId?: string) {
   const n: Notification = { id: newId(), level, title, body, leadId, read: false, deliveredTo: ["dashboard"], at: now() };
-  const link = leadId ? `${config.appUrl}/#lead/${leadId}` : config.appUrl;
+  const link = leadId ? `${config.appUrl}/admin#lead/${leadId}` : `${config.appUrl}/dashboard`;
   const text = `${level === "critical" ? "🚨" : level === "important" ? "🔔" : "ℹ️"} *${title}*\n${body}\n${link}`;
 
   if (level !== "info") {

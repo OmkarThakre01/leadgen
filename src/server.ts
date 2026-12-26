@@ -12,6 +12,9 @@ import { getPolicy, setPolicy, getWeights, WEIGHTS } from "./policy.js";
 import { learningState, recordEdit, resetWeights, styleExamples } from "./learning.js";
 import { aiEnabled, spendToday } from "./ai/claude.js";
 import { sources } from "./sources/index.js";
+import { routerEnabled } from "./ai/router.js";
+import { engines } from "./sources/linkedin-search.js";
+import { AI_CHECK, LINKEDIN_POSTS, slot, topicsFor } from "./sources/linkedin-posts.js";
 import { verifyUnsub, emailLive } from "./channels/email.js";
 import { linkedinCommentsLive } from "./channels/linkedin.js";
 import { STAGES, type Stage } from "./types.js";
@@ -60,6 +63,17 @@ app.post("/webhooks/meeting", checkSecret, async (req, res) => {
   res.json({ ok: true });
 });
 
+// ---------- Public landing page (holds no lead data) ----------
+app.get("/", (_req, res) => {
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const s = config.company.services;
+  const vars: Record<string, string> = {
+    COMPANY: config.company.name.replace(/^\p{Ll}/u, (c) => c.toUpperCase()),
+    SERVICES: s.length > 1 ? `${s.slice(0, -1).join(", ")} or ${s.at(-1)}` : s.join(""),
+  };
+  res.type("html").send(fs.readFileSync(path.resolve("public/home.html"), "utf8").replace(/\{\{(\w+)\}\}/g, (_m, k) => esc(vars[k] ?? "")));
+});
+
 // ---------- Dashboard auth ----------
 app.use((req, res, next) => {
   if (!config.dashboardPassword) return next();
@@ -68,7 +82,10 @@ app.use((req, res, next) => {
   if (pass === config.dashboardPassword) return next();
   res.set("WWW-Authenticate", 'Basic realm="Lead Agent"').status(401).send("Auth required");
 });
-app.use(express.static(path.resolve("public")));
+app.get("/dashboard", (_req, res) => { res.sendFile(path.resolve("public/feed.html")); });
+// The full outreach console. In find-only mode the buyer feed is the whole app.
+app.get("/admin", (_req, res) => { config.findOnly ? res.redirect("/dashboard") : res.sendFile(path.resolve("public/index.html")); });
+app.use(express.static(path.resolve("public"), { index: false }));
 
 // ---------- Live stream ----------
 app.get("/api/stream", (req, res) => {
@@ -92,7 +109,7 @@ app.get("/api/overview", wrap(async (_req, res) => {
   const reached = (ss: Stage[]) => leads.filter((l) => ss.includes(l.stage)).length;
   const lastRun = (name: string) => runs.filter((r) => r.source === name).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
   res.json({
-    mode: config.mode, aiEnabled: aiEnabled(), model: config.ai.model, emailLive: emailLive(), linkedinLive: linkedinCommentsLive(),
+    mode: config.mode, findOnly: config.findOnly, aiEnabled: aiEnabled(), model: config.ai.model, emailLive: emailLive(), linkedinLive: linkedinCommentsLive(),
     policy: await getPolicy(), spendToday: await spendToday(), budget: config.ai.dailyBudgetUsd, queue: queueStats,
     today: await dailyStats(new Date(new Date().setHours(0, 0, 0, 0)).toISOString()),
     funnel: {
@@ -151,6 +168,30 @@ app.post("/api/deals/:leadId", wrap(async (req, res) => {
   const value = Number(req.body?.value ?? 0);
   if (deal) await store.patch("deals", deal.id, { value, updatedAt: now() });
   else await store.put("deals", { id: newId(), leadId, stage: "proposal", value, createdAt: now(), updatedAt: now() });
+  res.json({ ok: true });
+}));
+
+// ---------- LinkedIn buyer posts ----------
+app.get("/api/buyer-posts", wrap(async (_req, res) => {
+  const [posts, leads, runs] = await Promise.all([store.find("posts", { source: LINKEDIN_POSTS }), store.all("leads"), store.find("job_runs", { source: LINKEDIN_POSTS })]);
+  const byId = new Map(leads.map((l) => [l.id, l]));
+  const src = sources.find((s) => s.name === LINKEDIN_POSTS)!;
+  const last = runs.sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+  res.json({
+    enabled: src.enabled(), hasKey: engines().length > 0, mode: config.mode, nextRun: slot(1).toISOString(),
+    lastRun: last && { at: last.startedAt, status: last.status, error: last.error },
+    aiCheck: routerEnabled() ? ((await store.get("settings", AI_CHECK))?.value ?? { ok: true }) : null,
+    company: config.company.name, services: config.company.services, topics: topicsFor(config.company.services).map((t) => t.label),
+    posts: posts.filter((p) => !p.hidden).sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
+      .map((p) => ({ id: p.id, leadId: p.leadId, url: p.url, text: p.text, publishedAt: p.publishedAt, topics: p.topics ?? [], budget: p.budget, saved: !!p.saved, author: byId.get(p.leadId)?.name ?? "LinkedIn member", profileUrl: byId.get(p.leadId)?.linkedinUrl })),
+  });
+}));
+app.post("/api/buyer-posts/refresh", wrap(async (_req, res) => { await collectAll({ force: true, only: LINKEDIN_POSTS }); res.json({ ok: true }); }));
+app.post("/api/buyer-posts/:id", wrap(async (req, res) => {
+  const post = await store.get("posts", String(req.params.id));
+  if (!post || post.source !== LINKEDIN_POSTS) { res.status(404).json({ error: "not found" }); return; }
+  const { saved, hidden } = req.body ?? {};
+  await store.patch("posts", post.id, { ...(typeof saved === "boolean" ? { saved } : {}), ...(typeof hidden === "boolean" ? { hidden } : {}) });
   res.json({ ok: true });
 }));
 
@@ -291,7 +332,7 @@ app.post("/api/policy", wrap(async (req, res) => {
   if (req.body?.killSwitch === true) await notify("critical", "Kill switch activated", "All outbound actions are stopped.");
   res.json(p);
 }));
-app.post("/api/run-now", wrap(async (_req, res) => { await collectAll(); res.json({ ok: true }); }));
+app.post("/api/run-now", wrap(async (_req, res) => { await collectAll({ force: true }); res.json({ ok: true }); }));
 app.post("/api/notifications/read-all", wrap(async (_req, res) => {
   for (const n of await store.find("notifications", { read: false })) await store.patch("notifications", n.id, { read: true });
   res.json({ ok: true });
@@ -320,7 +361,7 @@ setTimeout(() => collectAll().catch(console.error), 2000);
 
 const server = app.listen(config.port, async () => {
   console.log(`\n  Autonomous lead agent running → ${config.appUrl}`);
-  console.log(`  mode=${config.mode}  ai=${aiEnabled() ? config.ai.model : "offline heuristics (set ANTHROPIC_API_KEY)"}  email=${emailLive() ? "LIVE" : "dry-run"}  storage=${config.storage.mongoUri ? "MongoDB" : config.storage.jsonPath}\n`);
+  console.log(`  mode=${config.mode}  ai=${aiEnabled() ? config.ai.model : "offline heuristics (set ANTHROPIC_API_KEY)"}  email=${emailLive() ? "LIVE" : "dry-run"}  storage=${config.storage.supabaseUrl ? "Supabase" : config.storage.mongoUri ? "MongoDB" : config.storage.jsonPath}\n`);
   await log("system", "start", `Agent started in ${config.mode} mode, collecting every ${interval / 60_000} min`);
 });
 

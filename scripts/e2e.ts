@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 
 const dataFile = path.join(os.tmpdir(), `leadagent-e2e-${Date.now()}.json`);
-Object.assign(process.env, { DATA_FILE: dataFile, AGENT_MODE: "demo", DEMO_SIMULATE_REPLIES: "false", MONGODB_URI: "", ANTHROPIC_API_KEY: process.env.E2E_USE_CLAUDE ? process.env.ANTHROPIC_API_KEY : "", SLACK_WEBHOOK_URL: "", SMTP_URL: "", SOURCE_CSV_PATH: path.join(os.tmpdir(), "leadagent-e2e-none") });
+Object.assign(process.env, { DATA_FILE: dataFile, AGENT_MODE: "demo", DEMO_SIMULATE_REPLIES: "false", MONGODB_URI: "", SUPABASE_DB_URL: "", AI_PROVIDER: "", ANTHROPIC_API_KEY: process.env.E2E_USE_CLAUDE ? process.env.ANTHROPIC_API_KEY : "", SLACK_WEBHOOK_URL: "", SMTP_URL: "", FIND_ONLY: "false", SOURCE_CSV_PATH: path.join(os.tmpdir(), "leadagent-e2e-none") });
 
 const { initStore, now } = await import("../src/store.js");
 const store = await initStore();

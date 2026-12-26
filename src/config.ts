@@ -15,6 +15,8 @@ const num = (k: string, d: number) => (process.env[k] ? Number(process.env[k]) :
 const bool = (k: string, d: boolean) => (process.env[k] ? process.env[k] === "true" : d);
 const list = (k: string, d: string[] = []) =>
   process.env[k] ? process.env[k]!.split(",").map((s) => s.trim()).filter(Boolean) : d;
+/** KEY, KEY1, KEY2, KEY3: spare keys are used when the ones before them stop working. */
+const keys = (k: string) => [...new Set([k, `${k}1`, `${k}2`, `${k}3`].map((x) => env(x)).filter(Boolean))];
 
 export const config = {
   port: num("PORT", 4000),
@@ -26,13 +28,22 @@ export const config = {
   /** Demo mode only: simulate prospect replies and meeting bookings. */
   simulateReplies: bool("DEMO_SIMULATE_REPLIES", true),
 
+  /** Only find and score leads: never draft or send outreach. */
+  findOnly: bool("FIND_ONLY", false),
+
   ai: {
     apiKey: env("ANTHROPIC_API_KEY"),
+    /** "groq" or "gemini": who double-checks the LinkedIn buyer posts first. The other is the backup if its key is set. */
+    provider: env("AI_PROVIDER"),
+    groqKeys: keys("GROQ_API_KEY"),
+    groqModel: env("GROQ_MODEL", "openai/gpt-oss-120b"),
+    geminiKeys: keys("GEMINI_API_KEY"),
+    geminiModel: env("GEMINI_MODEL", "gemini-3.5-flash-lite"),
     model: env("AI_MODEL", "claude-opus-5-5"),
     dailyBudgetUsd: num("AI_DAILY_BUDGET_USD", 10),
   },
 
-  storage: { mongoUri: env("MONGODB_URI"), jsonPath: env("DATA_FILE", "data/db.json") },
+  storage: { supabaseUrl: env("SUPABASE_DB_URL"), mongoUri: env("MONGODB_URI"), jsonPath: env("DATA_FILE", "data/db.json") },
 
   // What the company sells and who it sells to (the ICP). The agents reason against this.
   company: {
@@ -65,6 +76,14 @@ export const config = {
     apolloTitles: list("APOLLO_TITLES", ["founder", "ceo", "head of ecommerce"]),
     braveKey: env("BRAVE_SEARCH_API_KEY"),
     braveQueries: list("BRAVE_QUERIES", ["launching new online store", "hiring ecommerce developer", "looking for web agency"]),
+    tavilyKeys: keys("TAVILY_API_KEY"),
+    serperKeys: keys("SERPER_API_KEY"),
+    linkedinPosts: bool("SOURCE_LINKEDIN_POSTS", true),
+    /** Times of day (this computer's clock) to look for new posts. */
+    linkedinPostTimes: list("LINKEDIN_POST_TIMES", ["09:00", "14:00", "19:00"]).filter((t) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(t)),
+    linkedinPostMaxAgeDays: num("LINKEDIN_POST_MAX_AGE_DAYS", 30),
+    /** Optional. Separate with | because queries can contain commas. Empty = built from COMPANY_SERVICES. */
+    linkedinPostQueries: env("LINKEDIN_POST_QUERIES").split("|").map((s) => s.trim()).filter(Boolean),
     linkedinAccessToken: env("LINKEDIN_ACCESS_TOKEN"),
     linkedinAdAccount: env("LINKEDIN_LEADSYNC_ACCOUNT"),
   },

@@ -19,7 +19,7 @@ const demo = config.mode === "demo";
 export const DAY_MS = demo ? 60_000 : 86_400_000;
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").trim();
-const normUrl = (u?: string) => u?.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/[/?#].*$|\/$/, "");
+const normUrl = (u?: string) => u?.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
 
 export async function setStage(lead: Lead, stage: Stage, why: string) {
   const from = lead.stage;
@@ -34,8 +34,14 @@ export async function setStage(lead: Lead, stage: Stage, why: string) {
 // ---------- 1. Collect: every source on a schedule, with circuit breakers ----------
 const breaker = new Map<string, { fails: number; openUntil: number }>();
 
-export async function collectAll() {
-  for (const s of sources.filter((s) => s.enabled())) await enqueue("collect", { source: s.name }, { key: `collect:${s.name}:${Math.floor(Date.now() / 60_000)}`, maxAttempts: 1 });
+export async function collectAll({ force = false, only }: { force?: boolean; only?: string } = {}) {
+  for (const s of sources.filter((s) => s.enabled() && (!only || s.name === only))) {
+    if (!force && s.due) {
+      const lastOk = (await store.find("job_runs", { source: s.name, status: "ok" })).map((r) => r.startedAt).sort().at(-1);
+      if (!s.due(lastOk)) continue;
+    }
+    await enqueue("collect", { source: s.name }, { key: `collect:${s.name}:${Math.floor(Date.now() / 60_000)}`, maxAttempts: 1 });
+  }
 }
 
 register("collect", async ({ source }) => {
@@ -99,7 +105,7 @@ export async function ingest(r: RawRecord): Promise<boolean> {
   }
   if (await isSuppressed(lead)) return isNew;
   if (r.post) {
-    const post = { id: newId(), leadId: lead.id, sourceId: postKey, url: r.post.url, text: r.post.text, publishedAt: r.post.publishedAt, linkedinUrn: r.post.linkedinUrn, source: r.source, createdAt: now() };
+    const post = { id: newId(), leadId: lead.id, sourceId: postKey, url: r.post.url, text: r.post.text, publishedAt: r.post.publishedAt, linkedinUrn: r.post.linkedinUrn, topics: r.post.topics, budget: r.post.budget, aiChecked: r.post.aiChecked, source: r.source, createdAt: now() };
     await store.put("posts", post);
     // New evidence on a lead we haven't contacted yet: (re)analyse.
     if (["new", "analyzed", "disqualified"].includes(lead.stage)) await enqueue("analyze", { leadId: lead.id, postId: post.id }, { key: `analyze:${post.id}` });
@@ -135,12 +141,12 @@ register("analyze", async ({ leadId, postId }) => {
   await store.patch("leads", leadId, {
     score: total, breakdown, weights, reasons: a.disqualifyReason ? [`DISQUALIFIED: ${a.disqualifyReason}`, ...reasons] : reasons,
     summary: a.summary, uncertainty: a.uncertainty, matchedService: a.matchedService,
-    nextAction: qualified ? "Draft and send first-touch outreach" : "None — below threshold", updatedAt: now(),
+    nextAction: qualified ? (config.findOnly ? "Contact them yourself (find-only mode)" : "Draft and send first-touch outreach") : "None — below threshold", updatedAt: now(),
   });
   Object.assign(lead, { score: total, summary: a.summary, matchedService: a.matchedService });
   await log("analyst", "scored", `${lead.name}: ${total}/100, ${verified.length} signal(s)${a.disqualifyReason ? `, disqualified (${a.disqualifyReason})` : ""}`, leadId);
   await setStage(lead, qualified ? "qualified" : a.disqualifyReason || total < p.qualifyMinScore ? "disqualified" : "analyzed", qualified ? `score ${total}` : a.disqualifyReason ?? `score ${total} < ${p.qualifyMinScore}`);
-  if (qualified) await enqueue("outreach", { leadId }, { key: `outreach:${leadId}` });
+  if (qualified && !config.findOnly) await enqueue("outreach", { leadId }, { key: `outreach:${leadId}` });
 });
 
 // ---------- 3. Write + self-review ----------

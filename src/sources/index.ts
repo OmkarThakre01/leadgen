@@ -2,19 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { config } from "../config.js";
 import { now } from "../store.js";
-import { RetryAfterError } from "../queue.js";
+import { http, type Source } from "./http.js";
 import { demoBatch } from "./demo.js";
+import { linkedinPosts } from "./linkedin-posts.js";
 import type { RawRecord } from "../types.js";
-
-export interface Source { name: string; enabled: () => boolean; fetch: () => Promise<RawRecord[]> }
-
-/** fetch() wrapper that turns provider rate limits into a scheduled retry instead of hammering the API. */
-export async function http(url: string, init: RequestInit = {}) {
-  const r = await fetch(url, { ...init, signal: AbortSignal.timeout(20_000) });
-  if (r.status === 429) throw new RetryAfterError(`${new URL(url).host} rate limited`, Number(r.headers.get("retry-after") ?? 60) * 1000);
-  if (!r.ok) throw new Error(`${new URL(url).host} HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  return r.json() as Promise<any>;
-}
 
 const domainOf = (u?: string) => { try { return u ? new URL(u.startsWith("http") ? u : `https://${u}`).hostname.replace(/^www\./, "") : undefined; } catch { return undefined; } };
 
@@ -139,4 +130,4 @@ const linkedinLeadSync: Source = {
   },
 };
 
-export const sources: Source[] = [demo, csv, apollo, brave, linkedinLeadSync];
+export const sources: Source[] = [demo, csv, apollo, brave, linkedinPosts, linkedinLeadSync];

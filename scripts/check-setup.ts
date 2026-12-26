@@ -71,7 +71,7 @@ else if (sendTest) {
 } else ok("SLACK_WEBHOOK_URL set (run with --send-test to post a test message)");
 
 console.log("\nLead sources");
-const srcs = [["CSV folder", config.sources.csvPath], ["Apollo", config.sources.apolloKey], ["Brave Search", config.sources.braveKey], ["LinkedIn Lead Sync", config.sources.linkedinAccessToken && config.sources.linkedinAdAccount]];
+const srcs = [["CSV folder", config.sources.csvPath], ["Apollo", config.sources.apolloKey], ["Brave Search", config.sources.braveKey], ["LinkedIn buyer posts", config.mode === "live" && config.sources.linkedinPosts && [...config.sources.tavilyKeys, ...config.sources.serperKeys, config.sources.braveKey].some(Boolean)], ["LinkedIn Lead Sync", config.sources.linkedinAccessToken && config.sources.linkedinAdAccount]];
 const active = srcs.filter(([, v]) => v).map(([n]) => n);
 ok(`Active: ${active.join(", ")}`);
 if (active.length === 1) warn("Only CSV import is active — drop files in data/inbox or add an Apollo/Brave key for automatic discovery");

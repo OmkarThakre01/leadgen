@@ -83,20 +83,21 @@ Always on, whatever the settings: opt-out suppression, evidence verification, an
 | CSV | `SOURCE_CSV_PATH` | Drop files in `data/inbox` or upload them in System. See `data/sample-leads.csv` |
 | Apollo | `APOLLO_API_KEY` | People search filtered by your ICP |
 | Brave Search | `BRAVE_SEARCH_API_KEY` | Public pages from the past week matching your intent queries |
+| LinkedIn buyer posts | `TAVILY_API_KEY`, `SERPER_API_KEY`, `COMPANY_SERVICES`, `LINKEDIN_POST_TIMES` | Public posts found through web search (keys take over from each other when credits end), filtered to people asking to buy your services. Live mode only |
 | LinkedIn Lead Sync | `LINKEDIN_ACCESS_TOKEN`, `LINKEDIN_LEADSYNC_ACCOUNT` | Lead Gen Form submissions. Requires approved access |
 | LinkedIn comments | `LINKEDIN_COMMENTS_ENABLED`, `LINKEDIN_AUTHOR_URN` | Official `socialActions` API only. Requires an approved product |
 | Email out | `SMTP_URL`, `FROM_EMAIL` | Any SMTP provider. Use a dedicated sending domain with SPF, DKIM and DMARC |
 | Email in | `POST /webhooks/inbound-email` | SendGrid, Postmark, Mailgun or Resend inbound parse |
 | Meetings | `POST /webhooks/meeting` | Cal.com or Calendly booking webhook |
 | CRM | `CRM_WEBHOOK_URL` | Every stage change goes to HubSpot, Pipedrive, Zapier, Make or n8n |
-| Storage | `MONGODB_URI` | Optional. Uses a JSON file if empty |
+| Storage | `SUPABASE_DB_URL` or `MONGODB_URI` | Optional. Uses a JSON file if empty. Supabase data sits in a private `leadgen` schema |
 | Alerts | `SLACK_WEBHOOK_URL`, `DISCORD_WEBHOOK_URL`, `TELEGRAM_*`, `OWNER_EMAIL` | |
 
 ### About LinkedIn
 
-The agent never scrapes LinkedIn or drives a browser on it. That breaks LinkedIn's terms, and LinkedIn bans the accounts that do it. Without approved API access:
+The agent never logs in to LinkedIn or drives a browser on it. That breaks LinkedIn's terms, and LinkedIn bans the accounts that do it. Without approved API access:
 - **Comments and connection notes** are still written and reviewed by the critic, then placed in **Needs you → LinkedIn ready-to-post**. You copy, post and click "I posted it".
-- **Lead discovery** comes from Apollo, search, CSV and Lead Sync instead.
+- **Lead discovery** comes from Apollo, search, CSV and Lead Sync instead. The **LinkedIn buyer posts** tab uses public posts that web search has indexed, so new posts can take days to appear and not every post is found.
 
 When LinkedIn approves your app for Community Management, set `LINKEDIN_COMMENTS_ENABLED=true` and the agent posts comments itself, under the same guardrails.
 

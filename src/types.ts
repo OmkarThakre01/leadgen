@@ -14,7 +14,7 @@ export interface RawRecord {
   collectedAt: string;
   person: { name: string; title?: string; email?: string; linkedinUrl?: string; location?: string };
   company: { name: string; domain?: string; industry?: string; employees?: number };
-  post?: { text: string; url: string; publishedAt?: string; linkedinUrn?: string };
+  post?: { text: string; url: string; publishedAt?: string; linkedinUrn?: string; topics?: string[]; budget?: string; aiChecked?: boolean };
 }
 
 export interface Company {
@@ -41,6 +41,8 @@ export interface Lead {
 export interface Post {
   id: Id; leadId: Id; sourceId: string; url: string; text: string;
   publishedAt?: string; linkedinUrn?: string; source: string; createdAt: string;
+  /** Buyer posts: matched services, stated budget, and what the owner did with it. */
+  topics?: string[]; budget?: string; saved?: boolean; hidden?: boolean; aiChecked?: boolean;
 }
 
 export interface BuyingSignal {

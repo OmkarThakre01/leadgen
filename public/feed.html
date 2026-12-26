@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinkedIn buyer posts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f8fc;--card:#fff;--ink:#101828;--muted:#667085;--line:#e4e8f0;--li:#0a66c2;--soft:#eaf1fb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1,h2{font-weight:700;letter-spacing:-.02em;line-height:1.15}a{color:inherit;text-decoration:none}button,select{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--li);outline-offset:2px}.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:99px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-weight:600}.btn:hover{opacity:.88}.btn.line{background:var(--card);color:var(--ink);border-color:var(--line)}.btn:disabled{opacity:.5;cursor:default}
+.head{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}.head h2{font-size:22px}.badge{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600}.badge::before{content:"";width:9px;height:9px;border-radius:50%;background:#5b8def}
+.side a,.side button{display:flex;justify-content:space-between;width:100%;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--muted);font-weight:500;text-align:left;white-space:nowrap;gap:12px}.side .on{background:var(--soft);color:var(--li);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:16px;align-items:start}
+.post{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px #1018280d;display:flex;flex-direction:column}
+.who{display:flex;gap:10px;padding:14px 14px 0}.av{flex:none;width:46px;height:46px;border-radius:50%;background:var(--soft);color:var(--li);display:grid;place-items:center;font-weight:700}.who>div:nth-child(2){flex:1}.who strong,.who small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who strong{line-height:1.35}.who small{color:var(--muted);font-size:13px}.in{flex:none;width:22px;height:22px;border-radius:4px;background:var(--li);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.txt{padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere}.txt b{color:var(--li);font-weight:600}
+.acts{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);margin:0 10px;padding:6px 0}.acts a{display:grid;justify-items:center;gap:3px;padding:7px 0;border-radius:8px;color:var(--muted);font-size:12.5px;font-weight:600}.acts a:hover{background:var(--bg);color:var(--ink)}.acts svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+.side{background:var(--card);border-right:1px solid var(--line);padding:20px 14px;position:sticky;top:0;height:100vh;overflow-y:auto}.side .brand{font-size:18px;font-weight:700;color:var(--ink);padding:0 12px 18px}.side p{padding:18px 12px 6px;font-size:13px;color:var(--muted)}
+main{padding:26px clamp(16px,3vw,36px)}.tools{display:flex;gap:10px;margin-left:auto}.tools select,.tools .btn{min-height:40px;border-radius:10px;padding:0 14px}.tools select{border:1px solid var(--line);background:var(--card)}
+.sub{margin:4px 0 18px}.note{padding:12px 16px;border:1px solid #f2d5a8;background:#fff8ec;color:#7a4a05;border-radius:12px;margin-bottom:16px;overflow-wrap:anywhere}
+.cut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:9;overflow:hidden;padding-bottom:0;margin-bottom:4px}.more,.mini{border:0;background:none;color:var(--muted);font-weight:600;font-size:13px}.more{padding:2px 14px 10px;text-align:left}.mini{padding:6px 0}.mini.on{color:var(--li)}.mini:hover,.more:hover{color:var(--ink)}
+.meta{display:flex;gap:14px;padding:0 14px 6px;margin-top:auto;align-items:center}.meta span{font-size:13px;font-weight:600;color:#137a4b;margin-right:auto}
+.empty{padding:70px 20px;text-align:center;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:14px}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.side{position:static;height:auto;border:0;border-bottom:1px solid var(--line);padding:14px 16px 10px}.side .brand{padding:0 0 10px}.side p{display:none}.side nav{display:flex;overflow-x:auto;scrollbar-width:none}.side nav div{display:flex;flex:none}.side button{width:auto;flex:none}.tools{margin-left:0;width:100%}.tools>*{flex:1}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side"><a class="brand" id="brand" href="/">&nbsp;</a><nav aria-label="Posts"><div id="views"></div><p>Category</p><div id="topics"></div></nav></aside>
+  <main>
+    <div class="head"><h2>LinkedIn Buyer Posts</h2><span class="badge">Only buyers, no sellers</span>
+      <div class="tools"><select id="days" aria-label="Date"><option value="0">Any date</option><option value="7">Past 7 days</option><option value="14">Past 14 days</option></select><button class="btn line" id="check">Check now</button></div></div>
+    <p class="sub muted" id="sub">&nbsp;</p><div id="notes"></div><div id="list"><div class="empty">Loading posts…</div></div>
+  </main>
+</div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const api = async (url, body) => { const r = await fetch(url, body && { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error ?? `The app answered with an error (${r.status}).`); return j; };
+const ago = (iso) => { const m = Math.max(0, (Date.now() - Date.parse(iso)) / 60000); return m < 60 ? `${Math.floor(m)}m` : m < 1440 ? `${Math.floor(m / 60)}h` : m < 10080 ? `${Math.floor(m / 1440)}d` : `${Math.floor(m / 10080)}w`; };
+const clock = (iso) => { const d = new Date(iso), t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); return d.toDateString() === new Date().toDateString() ? `today ${t}` : `${d.toLocaleDateString([], { month: "short", day: "numeric" })}, ${t}`; };
+const ACTS = [["Like", "M7 11v9H4v-9zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.800 20H7"], ["Comment", "M4 5h16v11H11l-4 4v-4H4z"], ["Repost", "M4 10V7h13l-3-3M20 14v3H7l3 3"], ["Send", "M21 3 10 14M21 3l-7 18-4-7-7-4z"]];
+const actions = (url) => `<div class="acts">${ACTS.map(([n, d]) => `<a href="${url}"${url.startsWith("http") ? ' target="_blank" rel="noopener"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${n}</a>`).join("")}</div>`;
+const VIEWS = { "All Posts": () => true, "Saved Posts": (p) => p.saved, "With Budget": (p) => p.budget };
+const inView = (v) => VIEWS[v] ?? ((p) => p.topics.includes(v));
+let data, view = "All Posts", days = 0, checking = 0, failure = "";
+const open = new Set();
+function card(p) {
+  const initials = p.author.split(/\s+/).slice(0, 2).map((w) => [...w][0] ?? "").join("").toUpperCase(), url = esc(p.url);
+  const long = p.text.length > 340 || p.text.split("\n").length > 9;
+  const text = esc(p.text).replace(/(^|\s)(#[\p{L}\p{N}_]+)/gu, "$1<b>$2</b>");
+  return `<article class="post" data-id="${esc(p.id)}"><div class="who"><div class="av" aria-hidden="true">${esc(initials)}</div><div><strong title="${esc(p.author)}">${esc(p.author)}</strong><small>${esc(p.topics.join(" · "))}</small><small title="${esc(new Date(p.publishedAt).toLocaleString())}">${ago(p.publishedAt)}</small></div><a class="in" href="${url}" target="_blank" rel="noopener" aria-label="Open on LinkedIn">in</a></div>
+  <div class="txt ${long && !open.has(p.id) ? "cut" : ""}">${text}</div>${long ? `<button class="more" data-do="more">${open.has(p.id) ? "Show less" : "See more"}</button>` : ""}
+  <div class="meta"><span>${p.budget ? `Budget ${esc(p.budget)}` : ""}</span><button class="mini" data-do="hide">Hide</button><button class="mini ${p.saved ? "on" : ""}" data-do="save">${p.saved ? "Saved" : "Save"}</button></div>${actions(url)}</article>`;
+}
+function draw() {
+  if (!data) { if (failure) $("list").innerHTML = `<div class="empty">${esc(failure)}</div>`; return; }
+  const since = Date.now() - days * 864e5, pool = data.posts.filter((p) => !days || Date.parse(p.publishedAt) >= since), shown = pool.filter(inView(view));
+  const item = (v) => `<button class="${v === view ? "on" : ""}" data-view="${esc(v)}">${esc(v)}<span>${pool.filter(inView(v)).length}</span></button>`;
+  $("brand").textContent = data.company; $("views").innerHTML = Object.keys(VIEWS).map(item).join(""); $("topics").innerHTML = data.topics.map(item).join("");
+  $("sub").textContent = `${data.lastRun ? `Updated ${clock(data.lastRun.at)} · ` : ""}Next update ${clock(data.nextRun)}`;
+  $("check").textContent = checking ? "Checking…" : "Check now"; $("check").disabled = !!checking || !data.enabled;
+  const notes = [failure, !data.hasKey && "Add a search key (TAVILY_API_KEY) to .env and restart the app to load LinkedIn posts.", data.hasKey && !data.enabled && "LinkedIn posts are off. Set AGENT_MODE=live and SOURCE_LINKEDIN_POSTS=true in .env, then restart.", data.lastRun?.status === "error" && `The last check failed. ${data.lastRun.error}`, data.aiCheck?.error && `AI is not checking posts, so only the built-in rules are used. ${data.aiCheck.error}`].filter(Boolean);
+  $("notes").innerHTML = notes.map((n) => `<p class="note">${esc(n)}</p>`).join("");
+  $("list").innerHTML = shown.length ? `<div class="cards">${shown.map(card).join("")}</div>` : `<div class="empty">${data.posts.length ? (view === "Saved Posts" && !days ? "Posts you save appear here." : "No posts match this filter.") : checking || (data.enabled && !data.lastRun) ? "Looking for buyer posts…" : "No buyer posts yet. New ones appear after the next update."}</div>`;
+}
+async function load() {
+  try { data = await api("/api/buyer-posts"); failure = ""; if (checking && data.lastRun && Date.parse(data.lastRun.at) >= checking) checking = 0; }
+  catch (e) { failure = e instanceof TypeError ? "Can't reach the app. Check that it is still running." : e.message; }
+  draw();
+}
+document.querySelector(".side nav").onclick = (e) => { const v = e.target.closest("[data-view]")?.dataset.view; if (v) { view = v; draw(); } };
+$("days").onchange = (e) => { days = Number(e.target.value); draw(); };
+$("check").onclick = async () => {
+  const mine = checking = Date.now() - 1000; draw();
+  try { await api("/api/buyer-posts/refresh", {}); } catch (e) { checking = 0; failure = e.message; draw(); }
+  setTimeout(() => { if (checking === mine) { checking = 0; load(); } }, 180000);
+};
+$("list").onclick = async (e) => {
+  const b = e.target.closest("[data-do]"); if (!b) return;
+  const id = b.closest("article").dataset.id, p = data.posts.find((x) => x.id === id), url = `/api/buyer-posts/${id}`;
+  try {
+    if (b.dataset.do === "more") open.has(id) ? open.delete(id) : open.add(id);
+    else if (b.dataset.do === "save") { await api(url, { saved: !p.saved }); p.saved = !p.saved; }
+    else { await api(url, { hidden: true }); data.posts = data.posts.filter((x) => x !== p); }
+  } catch (err) { failure = err.message; }
+  draw();
+};
+// The server announces each finished check, so the page reloads only when there is something new.
+new EventSource("/api/stream").addEventListener("event", (m) => { const e = JSON.parse(m.data); if (e.agent === "collector" && ["collected", "error"].includes(e.kind)) setTimeout(load, 600); });
+setInterval(load, 120000);
+load();
+}
+</script>
+</body>
+</html>

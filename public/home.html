@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{COMPANY}} buyer posts</title>
+<meta name="description" content="LinkedIn posts from people looking to buy {{SERVICES}}. Only buyers, no sellers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f8fc;--card:#fff;--ink:#101828;--muted:#667085;--line:#e4e8f0;--li:#0a66c2;--soft:#eaf1fb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1,h2{font-weight:700;letter-spacing:-.02em;line-height:1.15}a{color:inherit;text-decoration:none}button,select{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--li);outline-offset:2px}.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:99px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-weight:600}.btn:hover{opacity:.88}.btn.line{background:var(--card);color:var(--ink);border-color:var(--line)}.btn:disabled{opacity:.5;cursor:default}
+.head{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}.head h2{font-size:22px}.badge{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600}.badge::before{content:"";width:9px;height:9px;border-radius:50%;background:#5b8def}
+.side a,.side button{display:flex;justify-content:space-between;width:100%;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--muted);font-weight:500;text-align:left;white-space:nowrap;gap:12px}.side .on{background:var(--soft);color:var(--li);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:16px;align-items:start}
+.post{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px #1018280d;display:flex;flex-direction:column}
+.who{display:flex;gap:10px;padding:14px 14px 0}.av{flex:none;width:46px;height:46px;border-radius:50%;background:var(--soft);color:var(--li);display:grid;place-items:center;font-weight:700}.who>div:nth-child(2){flex:1}.who strong,.who small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who strong{line-height:1.35}.who small{color:var(--muted);font-size:13px}.in{flex:none;width:22px;height:22px;border-radius:4px;background:var(--li);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.txt{padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere}.txt b{color:var(--li);font-weight:600}
+.acts{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);margin:0 10px;padding:6px 0}.acts a{display:grid;justify-items:center;gap:3px;padding:7px 0;border-radius:8px;color:var(--muted);font-size:12.5px;font-weight:600}.acts a:hover{background:var(--bg);color:var(--ink)}.acts svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:1200px;margin:0 auto;padding-inline:20px}
+header{display:flex;align-items:center;gap:22px;height:76px}.brand{font-size:20px;font-weight:700;margin-right:auto}header a:not(.brand,.btn){font-weight:600}
+.intro{text-align:center;padding-block:clamp(44px,8vw,92px) clamp(36px,5vw,60px)}h1{font-size:clamp(36px,6.2vw,66px);max-width:15ch;margin:0 auto;text-wrap:balance}.intro p{font-size:18px;color:var(--muted);max-width:56ch;margin:20px auto 28px}.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.win{display:grid;grid-template-columns:210px 1fr;border:1px solid var(--line);border-radius:20px;background:var(--bg);overflow:hidden;box-shadow:0 24px 70px #10182814}.win .side{background:var(--card);border-right:1px solid var(--line);padding:20px 12px}.win .side strong{display:block;padding:0 12px 14px;font-size:16px}
+.feed{padding:22px}.feed .cards{grid-template-columns:repeat(3,1fr);margin-top:16px;align-items:stretch}.feed .txt{flex:1}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:48px 20px 32px}
+@media(max-width:900px){.win{grid-template-columns:1fr}.win .side{display:none}.feed .cards{grid-template-columns:1fr}}@media(max-width:480px){header a:not(.brand,.btn){display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a class="brand" href="/">{{COMPANY}}</a><a href="/dashboard">Dashboard</a><a class="btn" href="/dashboard">Open feed</a></header>
+  <div class="intro"><h1>Your LinkedIn feed, with only the buyers</h1><p>Posts from people looking for {{SERVICES}}. Updated three times a day.</p><div class="cta"><a class="btn" href="/dashboard">Browse posts</a></div></div>
+  <div class="win"><div class="side"><strong>{{COMPANY}}</strong><a class="on" href="/dashboard">All Posts</a><a href="/dashboard">Saved Posts</a><a href="/dashboard">With Budget</a></div>
+    <div class="feed"><div class="head"><h2>LinkedIn Buyer Posts</h2><span class="badge">Only buyers, no sellers</span></div><p class="muted">Example posts. The dashboard shows real LinkedIn posts.</p><div class="cards" id="cards"></div></div></div>
+</div>
+<footer>{{COMPANY}}. Not affiliated with LinkedIn.</footer>
+<script>
+{
+const ACTS = [["Like", "M7 11v9H4v-9zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.800 20H7"], ["Comment", "M4 5h16v11H11l-4 4v-4H4z"], ["Repost", "M4 10V7h13l-3-3M20 14v3H7l3 3"], ["Send", "M21 3 10 14M21 3l-7 18-4-7-7-4z"]];
+const actions = (url) => `<div class="acts">${ACTS.map(([n, d]) => `<a href="${url}"${url.startsWith("http") ? ' target="_blank" rel="noopener"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${n}</a>`).join("")}</div>`;
+const posts = [["MO", "Maya Okafor", "Founder, logistics startup", "3h", "We need a development agency to build our driver app for iOS and Android.\n\nDesigns are ready, budget $20k – $35k. Start in January.", "#mobileapp #reactnative"], ["TL", "Tom Lindqvist", "Operations director, clinic group", "6h", "Can anyone recommend a software company with healthcare experience?\n\nWe are replacing our booking platform.", "#software #healthtech"], ["RP", "Rhea Pillai", "Head of growth, online retailer", "1d", "Looking for a web developer or agency to rebuild our store before spring.\n\nBudget £12k. Please share your portfolio.", "#webdevelopment #shopify"]];
+document.getElementById("cards").innerHTML = posts.map(([i, n, r, t, x, h]) => `<article class="post"><div class="who"><div class="av" aria-hidden="true">${i}</div><div><strong>${n}</strong><small>${r}</small><small>${t}</small></div><span class="in" aria-hidden="true">in</span></div><div class="txt">${x}\n<b>${h}</b></div>${actions("/dashboard")}</article>`).join("");
+}
+</script>
+</body>
+</html>

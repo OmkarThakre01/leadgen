@@ -3,6 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { MongoClient, type Db } from "mongodb";
 import { config } from "./config.js";
+import { SupabaseStore } from "./store-supabase.js";
 import type { CollectionName, Collections, Job } from "./types.js";
 
 export const newId = () => crypto.randomUUID();
@@ -10,7 +11,7 @@ export const now = () => new Date().toISOString();
 
 type Doc<C extends CollectionName> = Collections[C];
 
-/** Storage contract. JSON file for zero-setup runs; MongoDB when MONGODB_URI is set. */
+/** Storage contract. JSON file for zero-setup runs; Supabase or MongoDB when their URL is set. */
 export interface Store {
   all<C extends CollectionName>(c: C): Promise<Doc<C>[]>;
   find<C extends CollectionName>(c: C, q: Partial<Doc<C>>): Promise<Doc<C>[]>;
@@ -26,7 +27,7 @@ export interface Store {
 
 const matches = (doc: any, q: Record<string, unknown>) => Object.entries(q).every(([k, v]) => doc[k] === v);
 
-class JsonStore implements Store {
+export class JsonStore implements Store {
   private data: Record<string, Record<string, any>> = {};
   private timer?: NodeJS.Timeout;
   constructor(private file: string) {
@@ -113,6 +114,12 @@ class MongoStore implements Store {
 
 export let store: Store;
 export async function initStore() {
+  if (config.storage.supabaseUrl) {
+    const s = await SupabaseStore.connect(config.storage.supabaseUrl).catch((e) => { throw new Error(`Could not connect to Supabase: ${e.message}. Check SUPABASE_DB_URL in .env (use the "Session pooler" connection string and your database password).`); });
+    const n = await s.importOnce(config.storage.jsonPath);
+    if (n) console.log(`  Copied ${n} records from ${config.storage.jsonPath} to Supabase`);
+    return (store = s);
+  }
   store = config.storage.mongoUri ? await MongoStore.connect(config.storage.mongoUri) : new JsonStore(config.storage.jsonPath);
   return store;
 }
